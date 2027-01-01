@@ -1,5 +1,6 @@
 import type { AvailableSnapshot, QualityReportItem } from "@/company/snapshot/quality-report";
 import Link from "next/link";
+import { PageHeader } from "./page-header";
 
 function QualityItems({ items, empty, sourceRows }: { items: QualityReportItem[]; empty: string; sourceRows: Map<string, number> }) {
   return items.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">{empty}</p> : (
@@ -35,15 +36,15 @@ export function DataQuality({ handled, review, rejected, filings = [] }: {
 }) {
   const sourceRows = new Map(filings.map(({ reported, sources }) => [reported.id, sources[0].row]));
   return (
-    <section id="data-quality" className="mb-5 rounded-lg border border-border bg-card p-4 sm:p-6">
-      <h1 className="-mx-4 -mt-4 rounded-t-lg border-b border-primary/15 bg-primary/[0.08] px-4 py-3 text-2xl font-semibold text-primary sm:-mx-6 sm:-mt-6 sm:px-6">Data quality</h1>
-      <div className="mt-4 grid gap-5 md:grid-cols-2">
-        <div className="min-w-0 rounded-lg border border-primary/15 bg-primary/[0.035] p-3 sm:p-4">
-          <h2 className="font-semibold text-primary">Handled</h2>
+    <section id="data-quality" className="mb-4 min-w-0">
+      <PageHeader title="Data quality" description="Review how source records were reconciled and which filings still need verification." />
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="min-w-0 rounded-lg border border-border bg-card p-4">
+          <h2 className="text-lg font-semibold">Handled</h2>
           <QualityItems items={handled} empty="No normalization or reconciliation actions to show." sourceRows={sourceRows} />
         </div>
-        <div className="min-w-0 rounded-lg border border-amber-200 bg-amber-50/60 p-3 sm:p-4">
-          <h2 className="font-semibold text-amber-800">Requires verification</h2>
+        <div className="min-w-0 rounded-lg border border-border bg-card p-4">
+          <h2 className={`text-lg font-semibold ${review.length > 0 || rejected.length > 0 ? "text-amber-800" : ""}`}>Requires verification</h2>
           <QualityItems items={review} empty="No unresolved issues flagged in this dataset." sourceRows={sourceRows} />
           {rejected.length > 0 && (
             <div className="mt-3 border-t border-border pt-3">

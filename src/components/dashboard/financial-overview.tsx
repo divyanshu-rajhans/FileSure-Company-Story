@@ -28,8 +28,8 @@ export function FinancialOverview({ years, flags, filings = [] }: {
     review: outliers.has(result.year),
   }));
   return years.length > 0 ? (
-    <section className="mb-5 rounded-lg border border-primary/20 bg-primary/[0.035] p-4 sm:p-6">
-      <h2 className="text-xl font-semibold text-primary">Performance analysis</h2>
+    <section className="mb-4 min-w-0 rounded-lg border border-border bg-card p-4">
+      <h2 className="text-lg font-semibold">Performance analysis</h2>
       {points.some(({ revenue }) => revenue !== null) && (
         <div className="mt-4">
           <PerformanceCharts points={points} animate={false} />
@@ -42,8 +42,8 @@ export function FinancialOverview({ years, flags, filings = [] }: {
         </div>
       )}
       <div className="mt-5 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring" role="region" aria-label="Financial results by year" tabIndex={0}>
-        <table className="w-full min-w-[35rem] text-left text-sm">
-          <thead className="bg-primary/[0.08] text-primary">
+        <table className="w-full min-w-[35rem] text-left text-sm tabular-nums">
+          <thead className="text-muted-foreground">
             <tr>
               <th scope="col" className="pr-3 pb-3">Financial year</th>
               <th scope="col" className="pr-3 pb-3">Revenue</th>
@@ -53,7 +53,7 @@ export function FinancialOverview({ years, flags, filings = [] }: {
           </thead>
           <tbody className="divide-y divide-border">
             {years.map((result) => (
-              <tr key={result.year} className={outliers.has(result.year) ? "bg-amber-50" : "even:bg-white/70"}>
+              <tr key={result.year} className={outliers.has(result.year) ? "bg-amber-50" : result.status !== "reported" ? "bg-muted/55" : undefined}>
                 <th scope="row" className="py-2 pr-3 font-medium">{result.year}</th>
                 {result.status === "reported" ? (
                   <>
@@ -81,7 +81,7 @@ export function FinancialOverview({ years, flags, filings = [] }: {
       </div>
     </section>
   ) : (
-    <p className="mb-5 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground sm:p-6">
+    <p className="mb-4 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
       This dataset has no financial years available for performance analysis.
     </p>
   );

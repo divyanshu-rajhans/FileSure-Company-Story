@@ -1,4 +1,5 @@
 import type { getQualityReport } from "@/company/snapshot/quality-report";
+import { PageHeader } from "./page-header";
 
 export function DatasetFaq({ report }: { report: ReturnType<typeof getQualityReport> }) {
   const { currencyUnits, duplicateRows, missingYears, revisionCount, review } = report;
@@ -31,11 +32,11 @@ export function DatasetFaq({ report }: { report: ReturnType<typeof getQualityRep
     },
   ];
   return (
-    <section className="rounded-lg border border-border bg-card p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">Frequently asked questions</h1>
-      <div className="mt-3 divide-y divide-border">
+    <section className="min-w-0">
+      <PageHeader title="Frequently asked questions" description="Understand financial coverage, source records, revisions, and data quality checks." />
+      <div className="divide-y divide-border rounded-lg border border-border bg-card px-4">
         {questions.map(({ question, answer }) => (
-          <details key={question} className="py-3">
+          <details key={question} className="py-4">
             <summary className="cursor-pointer font-medium">{question}</summary>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{answer}</p>
           </details>

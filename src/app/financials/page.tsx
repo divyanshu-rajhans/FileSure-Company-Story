@@ -1,6 +1,7 @@
 import { FinancialOverview } from "@/components/dashboard/financial-overview";
 import { SnapshotPage } from "@/components/dashboard/snapshot-page";
 import { YearComparison } from "@/components/dashboard/year-comparison";
+import { PageHeader } from "@/components/dashboard/page-header";
 
 export const metadata = { title: "Financials" };
 
@@ -8,7 +9,7 @@ export default function FinancialsPage() {
   return (
     <SnapshotPage render={({ financialYears, qualityFlags, filings }) => (
       <>
-        <h1 className="mb-4 rounded-lg border border-primary/15 bg-primary/[0.08] px-4 py-3 text-2xl font-semibold tracking-tight text-primary">Financials</h1>
+        <PageHeader title="Financials" description="Explore reported performance, trace figures to their source filings, and compare financial years." />
         <FinancialOverview years={financialYears} flags={qualityFlags} filings={filings} />
         <YearComparison years={financialYears} flags={qualityFlags} />
       </>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { TimelineEvent } from "@/company/analytics/schema";
 import type { CanonicalFiling, QualityFlag } from "@/company/preprocessing/schema";
 import { getTimelineEntries, groupTimeline, type TimelineEntry } from "@/company/snapshot/timeline-view";
+import { PageHeader } from "./page-header";
 
 const fieldLabels: Record<string, string> = {
   filed: "Filed as",
@@ -17,51 +18,65 @@ const fieldLabels: Record<string, string> = {
   amount_inr: "Amount (INR)",
 };
 
+const filingDate = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
+function formatDate(date: string) {
+  return filingDate.format(new Date(`${date}T00:00:00Z`));
+}
+
 function FilingItem({ entry: { event, filing }, related, timeline, highlight = false }: { entry: TimelineEntry; related: CanonicalFiling[]; timeline: boolean; highlight?: boolean }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   return (
     <li id={`filing-${event.sourceRow}`} className={`${highlight ? "filing-highlight" : ""} ${timeline
-      ? "relative min-w-0 pb-3 pl-5 after:absolute after:top-2 after:bottom-0 after:left-1 after:w-px after:bg-primary/35 last:pb-0 last:after:hidden"
-      : `min-w-0 rounded-lg border border-border border-l-[3px] px-3 py-2.5 ${filing.status === "conflicted" ? "border-l-amber-600 bg-amber-50/50" : event.form === "Accounts" ? "border-l-[#425e9e] bg-blue-50/40" : "border-l-primary bg-primary/[0.04]"}`}`}>
-      {!timeline && <span className="record-flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v16m0 0 7-7m-7 7-7-7" /></svg></span>}
-      {timeline && <span aria-hidden="true" className="absolute top-1.5 left-0 z-10 size-2.5 rounded-full border-2 border-primary bg-card" />}
-      <p className="text-sm leading-snug font-semibold [overflow-wrap:anywhere]">{event.label}</p>
-      <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-        <time dateTime={event.filedOn} className="tabular-nums">{event.filedOn}</time>
-        <span aria-hidden="true">·</span>
-        <Link href={`${timeline ? "/filings" : "/timeline"}#filing-${event.sourceRow}`} className="font-medium text-primary underline underline-offset-2 [overflow-wrap:anywhere]">{filing.reported.id} · {timeline ? "View filing" : "View on timeline"}</Link>
+      ? "relative min-w-0 border-l border-border pb-7 pl-6 last:pb-0 sm:pl-8"
+      : `grid min-w-0 gap-2 px-4 py-5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6 sm:px-6 lg:px-8 ${filing.status === "conflicted" ? "bg-amber-50/50" : ""}`}`}>
+      {timeline && <span aria-hidden="true" className="absolute top-1.5 -left-[6px] size-[11px] rounded-full border-2 border-card bg-primary ring-1 ring-primary/25" />}
+      {!timeline && <time dateTime={event.filedOn} className="pt-0.5 text-sm font-medium tabular-nums text-muted-foreground sm:text-base">{formatDate(event.filedOn)}</time>}
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <p className="text-base leading-relaxed font-semibold [overflow-wrap:anywhere] lg:text-lg">{event.label}</p>
+          <span className="rounded-md bg-muted px-2.5 py-1 text-sm font-medium text-muted-foreground">{event.form}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          {timeline && <><time dateTime={event.filedOn} className="tabular-nums">{formatDate(event.filedOn)}</time>
+          <span aria-hidden="true">·</span>
+          </>}
+          <Link href={`${timeline ? "/filings" : "/timeline"}#filing-${event.sourceRow}`} className="font-medium text-primary underline underline-offset-2 [overflow-wrap:anywhere]">{filing.reported.id} · {timeline ? "View filing" : "View on timeline"}</Link>
+        </div>
+        {filing.status === "superseded" && <p className="mt-1 text-sm text-muted-foreground">Superseded by {filing.supersededBy}</p>}
+        {filing.status === "conflicted" && <p className="mt-1 text-sm text-muted-foreground">Conflicting filing details</p>}
+        {related.length > 0 && (
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            Related filings
+            {related.map((other) => (
+              <Link key={other.sources[0].row} href={`#filing-${other.sources[0].row}`} title={other.reported.form} className="rounded border border-primary/20 bg-primary/[0.06] px-2.5 py-1 font-medium text-primary hover:bg-primary/15">
+                {other.reported.id}<span className="sr-only"> · {other.reported.form}</span>
+              </Link>
+            ))}
+          </p>
+        )}
+        <details className="mt-2 text-sm text-muted-foreground" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
+          <summary className="w-fit cursor-pointer rounded py-1 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">Original filing {filing.sources.length === 1 ? "details" : "details and source rows"}</summary>
+          {detailsOpen && <ul className="mt-2 grid gap-2">
+            {filing.sources.map(({ row, reported: { id, form, ...fields } }) => (
+              <li key={row} className="rounded-lg bg-muted p-3 [overflow-wrap:anywhere]">
+                <p className="font-medium text-foreground">Source row {row} · {id} · {form}</p>
+                <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {Object.entries(fields).flatMap(([field, value]) => value === null ? [] : [
+                    <div key={field}>
+                      <dt className="inline capitalize">{fieldLabels[field] ?? field} </dt>
+                      <dd className="inline font-medium text-foreground">{Array.isArray(value) ? value.join(", ") : value}</dd>
+                    </div>,
+                  ])}
+                </dl>
+              </li>
+            ))}
+          </ul>}
+        </details>
       </div>
-      {filing.status === "superseded" && <p className="mt-1 text-sm text-muted-foreground">Superseded by {filing.supersededBy}</p>}
-      {filing.status === "conflicted" && <p className="mt-1 text-sm text-muted-foreground">Conflicting filing details</p>}
-      {related.length > 0 && (
-        <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-          Related filings
-          {related.map((other) => (
-            <Link key={other.sources[0].row} href={`#filing-${other.sources[0].row}`} title={other.reported.form} className="rounded border border-primary/20 bg-primary/[0.06] px-1.5 py-0.5 font-medium text-primary hover:bg-primary/15">
-              {other.reported.id}<span className="sr-only"> · {other.reported.form}</span>
-            </Link>
-          ))}
-        </p>
-      )}
-      <details className="mt-1 text-sm text-muted-foreground" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
-        <summary className="cursor-pointer">Original filing {filing.sources.length === 1 ? "details" : "details and source rows"}</summary>
-        {detailsOpen && <ul className="mt-2 grid gap-2">
-          {filing.sources.map(({ row, reported: { id, form, ...fields } }) => (
-            <li key={row} className="rounded-lg bg-muted p-3 [overflow-wrap:anywhere]">
-              <p className="font-medium text-foreground">Source row {row} · {id} · {form}</p>
-              <dl className="mt-1 grid gap-1">
-                {Object.entries(fields).flatMap(([field, value]) => value === null ? [] : [
-                  <div key={field}>
-                    <dt className="inline capitalize">{fieldLabels[field] ?? field} </dt>
-                    <dd className="inline font-medium text-foreground">{Array.isArray(value) ? value.join(", ") : value}</dd>
-                  </div>,
-                ])}
-              </dl>
-            </li>
-          ))}
-        </ul>}
-      </details>
     </li>
   );
 }
@@ -128,18 +143,16 @@ export function FilingBrowser({ view, events, filings, rawRowCount, rejectedCoun
   const filtered = Boolean(query.trim() || form || year);
 
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-5">
-      <div className="-mx-4 -mt-4 rounded-t-lg border-b border-primary/15 bg-primary/[0.08] px-4 py-3 sm:-mx-5 sm:-mt-5 sm:px-5">
-      <h1 className="text-2xl font-semibold text-primary">{view === "timeline" ? "Corporate timeline" : "Filings"}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {filings.length} filing records · {rawRowCount} source rows · {rejectedCount} rejected
-      </p>
-      </div>
+    <section className="min-w-0">
+      <PageHeader
+        title={view === "timeline" ? "Corporate timeline" : "Filings"}
+        description={`${filings.length} filing records · ${rawRowCount} source rows · ${rejectedCount} rejected`}
+      />
       {events.length === 0 ? (
         <p className="mt-5">{rejectedCount ? "No filing rows passed validation." : "This dataset contains no filings."}</p>
       ) : (
         <>
-          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end">
+          <div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-card p-4 sm:p-6 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end [&_input]:min-h-12 [&_input]:text-base [&_select]:min-h-12 [&_select]:text-base [&_button]:min-h-12 [&_button]:text-base">
             <label className="col-span-2 grid min-w-0 gap-1 text-sm font-medium md:col-span-1">
               Search filings
               <input type="search" className="min-w-0 rounded-lg border border-border bg-card px-3 py-2" placeholder="Filing ID, keyword, or date" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -162,25 +175,28 @@ export function FilingBrowser({ view, events, filings, rawRowCount, rejectedCoun
               Clear filters
             </button>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground" role="status">
+          <p className="mt-4 mb-3 text-sm text-muted-foreground" role="status">
             {`${matchCount} ${filtered ? "matching " : ""}${matchCount === 1 ? "filing" : "filings"}`}
+            {matchCount > 0 && <span> · {view === "timeline" ? "Oldest first" : "Latest first"}</span>}
           </p>
           {groups.length === 0 && <p className="mt-4">No filings match these filters.</p>}
           {view === "timeline" ? (
-            <div className="record-flow mt-3">
+            <div className="divide-y divide-border rounded-lg border border-border bg-card px-4 sm:px-6 lg:px-8">
               {groups.map(([year, group]) => (
-                <section key={year} aria-label={`Filings in ${year}`} className="min-w-0 rounded-lg border border-primary/15 bg-primary/[0.025] p-3">
-                  <span className="record-flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v16m0 0 7-7m-7 7-7-7" /></svg></span>
-                  <h2 className="mb-2 rounded bg-primary/[0.08] px-2 py-1.5 font-semibold text-primary tabular-nums">{year}</h2>
-                  <ol>
+                <section key={year} aria-label={`Filings in ${year}`} className="grid min-w-0 gap-4 py-5 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-8 sm:py-6">
+                  <div>
+                    <h2 className="text-2xl font-semibold tracking-tight tabular-nums text-primary">{year}</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">{group.length} {group.length === 1 ? "filing" : "filings"}</p>
+                  </div>
+                  <ol className="ml-1 min-w-0">
                     {group.map((entry) => <FilingItem key={entry.event.sourceRow} entry={entry} related={relatedFilings.get(entry.event.sourceRow) ?? []} timeline highlight={highlightedSource === `filing-${entry.event.sourceRow}`} />)}
                   </ol>
                 </section>
               ))}
             </div>
           ) : matchCount > 0 && (
-            <ul className="record-flow mt-3">
-              {matching.reverse().map((entry) => <FilingItem key={entry.event.sourceRow} entry={entry} related={relatedFilings.get(entry.event.sourceRow) ?? []} timeline={false} highlight={highlightedSource === `filing-${entry.event.sourceRow}`} />)}
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+              {matching.toReversed().map((entry) => <FilingItem key={entry.event.sourceRow} entry={entry} related={relatedFilings.get(entry.event.sourceRow) ?? []} timeline={false} highlight={highlightedSource === `filing-${entry.event.sourceRow}`} />)}
             </ul>
           )}
         </>

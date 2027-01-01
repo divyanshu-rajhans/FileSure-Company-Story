@@ -56,8 +56,8 @@ export function YearComparison({ years, flags }: { years: FinancialYearResult[];
   ];
 
   return (
-    <section className="mb-5 rounded-lg border border-[#425e9e]/20 bg-blue-50/50 p-4 sm:p-6">
-      <h2 className="text-xl font-semibold text-[#425e9e]">Compare financial years</h2>
+    <section className="mb-4 min-w-0 rounded-lg border border-border bg-card p-4">
+      <h2 className="text-lg font-semibold">Compare financial years</h2>
       {years.length < 2 || !base || !target ? (
         <p className="mt-3 text-sm text-muted-foreground">At least two financial years are needed for a comparison.</p>
       ) : (
